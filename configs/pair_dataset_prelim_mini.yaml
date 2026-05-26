@@ -1,0 +1,16 @@
+# Pair dataset config for the prelim mini nuScenes proposal-centric dataset.
+# The mini dataset is expected to be generated under runs_prelim/ on the server.
+
+root: runs_prelim/proposal_yolo_nuscenes_mini
+train_root: train
+val_root: val
+
+images_subdir: images
+labels_subdir: labels
+ids_subdir: ids
+visibility_subdir: visibility
+meta_subdir: meta
+img_exts: [".jpg", ".png", ".jpeg"]
+sensor_root: ${NUSCENES_ROOT}
+load_lidar: true
+lidar_num_sweeps: 1

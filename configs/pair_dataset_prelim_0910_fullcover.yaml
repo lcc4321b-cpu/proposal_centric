@@ -1,0 +1,17 @@
+# Pair dataset config for the prelim 09/10 fully covered nuScenes proposal-centric dataset.
+# Paths are relative to the repo root.
+
+root: runs_prelim/proposal_yolo_nuscenes_0910_fullcover
+train_root: train
+val_root: val
+
+images_subdir: images
+labels_subdir: labels
+ids_subdir: ids
+visibility_subdir: visibility
+meta_subdir: meta
+img_exts: [".jpg", ".png", ".jpeg"]
+sensor_root: ${NUSCENES_ROOT}
+member_index_db: runs_prelim/manifests/trainval09_10/member_index.sqlite
+load_lidar: true
+lidar_num_sweeps: 1

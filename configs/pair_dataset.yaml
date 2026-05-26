@@ -1,0 +1,20 @@
+# Pair dataset config for proposal-centric multimodal training on pre-converted nuScenes
+#
+# Point `root` to the dataset base folder and use train_root/val_root
+# for split subdirectories.
+# Example after running scripts/convert_nuscenes_to_proposal_yolo.py:
+#   proposal_yolo_dataset/train/<scene_name>/{images,labels,ids}/
+
+root: proposal_yolo_dataset
+train_root: train
+val_root: val
+
+images_subdir: images
+labels_subdir: labels
+ids_subdir: ids
+visibility_subdir: visibility
+meta_subdir: meta
+img_exts: [".jpg", ".png", ".jpeg"]
+sensor_root: ""
+load_lidar: true
+lidar_num_sweeps: 1

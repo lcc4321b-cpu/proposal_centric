@@ -1,0 +1,17 @@
+# Fullcover dataset config for image-only / detector-only paths.
+# This avoids paying LiDAR tgz read costs when the evaluation variant does not use LiDAR.
+
+root: runs_prelim/proposal_yolo_nuscenes_0910_fullcover
+train_root: train
+val_root: val
+
+images_subdir: images
+labels_subdir: labels
+ids_subdir: ids
+visibility_subdir: visibility
+meta_subdir: meta
+img_exts: [".jpg", ".png", ".jpeg"]
+sensor_root: ${NUSCENES_ROOT}
+member_index_db: runs_prelim/manifests/trainval09_10/member_index.sqlite
+load_lidar: false
+lidar_num_sweeps: 1

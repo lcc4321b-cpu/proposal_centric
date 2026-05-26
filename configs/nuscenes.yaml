@@ -1,0 +1,107 @@
+# nuscenes.yaml
+dataset:
+  name: nuscenes
+  version: v1.0-trainval            # v1.0-mini / v1.0-trainval / v1.0-test
+  dataroot: datasets/nuscenes       # 修改成你的 nuScenes 根目录
+
+  # nuScenes devkit 推荐/期望的目录结构（解压后应存在）
+  # datasets/nuscenes
+  #   samples/  sweeps/  maps/  v1.0-*/  (可选：can_bus/ lidarseg/ panoptic/)
+  layout:
+    samples_dir: samples            # keyframes（带标注的关键帧数据）
+    sweeps_dir: sweeps              # intermediate frames（更密但一般不带标注）
+    maps_dir: maps
+    tables_dir: ${dataset.dataroot}/${dataset.version}
+
+  # 数据子集（按你的训练/验证/测试划分需求改）
+  splits:
+    train: train
+    val: val
+    test: test
+
+  # ====== 你做“视频+雷达点云”最关键的两块 ======
+  modalities:
+    camera:
+      enabled: true
+      # 6 路相机通道（nuScenes 常用命名）
+      channels: [CAM_FRONT, CAM_FRONT_LEFT, CAM_FRONT_RIGHT, CAM_BACK, CAM_BACK_LEFT, CAM_BACK_RIGHT]
+      file_ext: .jpg
+      sequence_as_video: true        # 将连续 sample 串起来当视频序列用
+      frame_rate_hz: 12.0            # 近似值（nuScenes关键帧是离散帧；真正对齐请以 timestamp 为准）
+    radar:
+      enabled: true
+      # 5 路毫米波雷达通道（nuScenes 常用命名）
+      channels: [RADAR_FRONT, RADAR_FRONT_LEFT, RADAR_FRONT_RIGHT, RADAR_BACK_LEFT, RADAR_BACK_RIGHT]
+      file_ext: .pcd
+      # nuScenes 雷达点云通常是 N×18（点集/点云矩阵，包含 xyz、速度等字段）
+      point_format:
+        coord: cartesian             # 直角坐标（如需球坐标可在加载后转换）
+        fields: [x, y, z, dyn_prop, id, rcs, vx, vy, vx_comp, vy_comp, is_quality_valid,
+                 ambig_state, x_rms, y_rms, invalid_state, pdh0, vx_rms, vy_rms]
+        use_compensated_velocity: true
+      # 多 sweep 聚合（想要更密集车流/更强时序信息时很有用）
+      sweeps:
+        use_sweeps: true
+        num_sweeps: 6                # 常见做法：聚合过去若干帧雷达/激光点云到当前关键帧坐标系
+        max_time_lag_sec: 0.5        # 自己按算力与效果调
+    lidar:
+      enabled: false                 # 你若只做“相机+雷达”可以关掉；3D框训练通常会用上 lidar
+      channels: [LIDAR_TOP]
+      file_ext: .bin
+
+  # ====== 监督任务：道路目标识别/检测（车辆/行人/两轮等）======
+  tasks:
+    detection_3d:
+      enabled: true
+      # 你可在这里筛选关心的类别（nuScenes原始是更细的层级名，你可做映射）
+      target_classes: [car, truck, bus, trailer, motorcycle, bicycle, pedestrian]
+      labels_source: nuScenes_boxes   # 使用 nuScenes 3D box 标注（在 JSON tables 中）
+    detection_2d:
+      enabled: false
+
+  # ====== 同步/对齐策略：强烈建议以 timestamp 做软对齐 ======
+  sync:
+    key: sample_token                # “同一帧/同一时刻家族数据”用 sample_token 串联（sample->sample_data）
+    timestamp_key: timestamp
+    align_by: nearest_timestamp       # camera/radar 取与 keyframe 最近的 sample_data
+    max_delta_ms: 50                 # 超过这个阈值就丢弃或标记为无效（按你要求调）
+
+  # ====== 标定与坐标系（从 nuScenes JSON tables 读）======
+  calibration:
+    use_ego_pose: true
+    use_calibrated_sensor: true
+    tables:
+      sensor: sensor.json
+      calibrated_sensor: calibrated_sensor.json
+      ego_pose: ego_pose.json
+
+  # ====== nuScenes 的“数据库式”JSON表（最常用的几张）======
+  tables:
+    sample: sample.json
+    sample_data: sample_data.json
+    scene: scene.json
+    log: log.json
+    map: map.json
+    category: category.json
+    attribute: attribute.json
+    instance: instance.json
+    annotation_3d: sample_annotation.json
+    visibility: visibility.json
+
+  # ====== 可选扩展（需要你额外下载并解压到 dataroot 下）======
+  optional_expansions:
+    can_bus:
+      enabled: false
+      dir: can_bus
+    lidarseg:
+      enabled: false
+      dir: lidarseg
+    panoptic:
+      enabled: false
+      dir: panoptic
+
+  # ====== 预处理/缓存（可选）======
+  cache:
+    enabled: true
+    dir: ${dataset.dataroot}/_cache
+    build_index: true                # 预先把 token->path、token->calib 等建索引加速

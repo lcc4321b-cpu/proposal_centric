@@ -1,0 +1,18 @@
+# Ultralytics YOLO dataset config for converted proposal-centric multimodal data.
+# Paths are relative to the repo root.
+
+path: proposal_yolo_dataset
+train: train
+val: val
+
+names:
+  0: car
+  1: truck
+  2: bus
+  3: trailer
+  4: construction_vehicle
+  5: pedestrian
+  6: motorcycle
+  7: bicycle
+  8: traffic_cone
+  9: barrier

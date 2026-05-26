@@ -1,0 +1,49 @@
+# OS / editor state
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.stfolder/
+.understand-anything/
+
+# Python / test cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local environments
+.venv/
+venv/
+env/
+
+# Experiment outputs and generated datasets
+runs/
+runs_*/
+scripts/runs_dgnn_yolov12/
+
+# Model weights and large artifacts
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.engine
+*.sqlite
+*.db
+*.tar
+*.tgz
+*.zip
+
+# Office/export artifacts kept outside source control
+*.pptx
+*.docx
+*.xlsx
+*.pdf
+docs/archive/legacy_defense/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak

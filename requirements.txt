@@ -1,0 +1,31 @@
+wandb
+# --------- Aliyun PyPI mirror (general packages) ----------
+#--index-url https://mirrors.aliyun.com/pypi/simple/
+#--trusted-host mirrors.aliyun.com
+
+# --------- Aliyun PyTorch wheels mirror (CUDA 12.8 / cu128) ----------
+# Aliyun provides PyTorch wheel mirror; cu128 directory is available.
+#--find-links https://mirrors.aliyun.com/pytorch-wheels/cu128/
+
+# --------- PyTorch (CUDA) ----------
+torch>=2.7.0+cu128
+torchvision>=0.22.0+cu128
+torchaudio>=2.7.0+cu128
+
+# --------- ABI-safe pins (avoid NumPy 2.x breakage) ----------
+numpy<=2
+matplotlib>=3.5.3
+opencv-python>=4.9.0.80
+
+# --------- nuScenes / geometry ----------
+nuscenes-devkit>=1.1.11
+pyquaternion
+
+# --------- common runtime deps used by your project ----------
+ultralytics
+pyyaml
+tqdm
+scipy
+pillow
+urllib3<2
+python-pptx>=0.6.23

@@ -1,0 +1,81 @@
+# 09/10 mid-run subset with lightweight object-permanence proposal rescue.
+
+device: "cuda:0"
+imgsz: 640
+batch: 1
+epochs: 1
+num_workers: 0
+num_classes: 10
+lr_det: 0.0001
+lr_head: 0.00005
+det_warmup_epochs: 0
+finetune_yolo_with_track: false
+reset_yolo_head: false
+lr: 0.00005
+weight_decay: 0.0005
+runs_dir: "runs_prelim/multimodal_0910_midrun_permfix"
+
+lambda_det: 0.0
+lambda_track: 0.1
+freeze_yolo: true
+
+match_iou_thres: 0.5
+temperature: 0.07
+
+proposal_head:
+  embed_dim: 128
+  fusion_dim: 128
+  visibility_bins: 5
+  visibility_gate_alpha: 0.35
+
+proposal_training:
+  proposal_source: detector
+  det_conf: 0.25
+  det_iou: 0.7
+  head_det_conf: 0.05
+  head_det_iou: 0.7
+  head_max_per_image: 24
+  assign_iou: 0.5
+  score_lambda: 1.0
+  box_lambda: 1.0
+  visibility_lambda: 0.5
+
+evaluation:
+  head_det_conf: 0.05
+  head_det_iou: 0.7
+  head_max_per_image: 24
+  head_score_detector_power: 0.5
+  head_score_head_power: 0.5
+  head_post_score_floor: 0.16
+  head_post_nms_iou: 0.7
+
+permanence:
+  enabled: true
+  survival_lambda: 0.1
+  reappearance_lambda: 0.1
+  next_box_lambda: 0.2
+  survival_pos_weight: 2.0
+  max_rescue_per_image: 2
+  suppress_iou: 0.35
+  suppress_score_floor: 0.05
+  min_score: 0.02
+  score_decay: 0.75
+  max_age: 2
+  nms_iou: 0.5
+  store_score_floor: 0.08
+  store_survival_floor: 0.35
+  max_store_per_frame: 16
+
+temporal_memory:
+  enabled: true
+  length: 2
+
+roi_align:
+  out_size: 7
+  feat_level: "auto"
+
+feature_hook:
+  module_path: "model.15"
+
+wandb:
+  enabled: false

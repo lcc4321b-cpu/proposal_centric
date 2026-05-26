@@ -1,0 +1,97 @@
+# configs/joint_full.yaml
+# Tuned for base MacBook Air (M-series) + MPS
+
+device: "cuda:0"
+imgsz: 640
+batch: 16
+epochs: 80
+num_workers: 2
+num_classes: 10
+lr_det: 0.00008
+lr_head: 0.00004
+det_warmup_epochs: 5
+det_loss_mode: "yolo_native"
+finetune_yolo_with_track: true
+use_ids_only: true
+reset_yolo_head: false
+lr: 0.00002
+weight_decay: 0.0005
+two_stage_epochs: 20
+
+# loss weights
+lambda_det: 1.0
+lambda_track: 0.2
+track_temporal_lambda: 0.03
+contrastive_lambda: 0.0
+contrastive_temperature: 0.07
+contrastive_margin_pos: 0.95
+contrastive_margin_neg: 0.6
+circle_lambda: 0.0
+circle_margin: 0.25
+circle_gamma: 64.0
+hard_triplet_lambda: 0.0
+hard_triplet_margin: 0.2
+supcon_lambda: 1.0
+supcon_temperature: 0.07
+supcon_iou_thres: 0.1
+pos_mse_lambda: 0.0
+pos_huber_lambda: 1.0
+pos_huber_delta: 1.0
+emb_norm_lambda: 0.01
+emb_norm_target: 1.0
+vicreg_var_lambda: 1.0
+vicreg_cov_lambda: 1.0
+vicreg_std_target: 1.0
+vicreg_eps: 0.0001
+freeze_yolo: false
+
+# pseudo match
+match_iou_thres: 0.1
+temperature: 0.07
+
+positive_mining:
+  fallback_iou: 0.1
+  id_center_radius: 4.0
+  fallback_center_radius: 1.5
+  id_min_iou: 0.0
+
+roi_crop:
+  enabled: false
+  pad_ratio: 0.10
+  min_size: 64
+
+id_classification:
+  num_ids: 2898
+  lambda: 0.5
+
+proposal_head:
+  embed_dim: 128
+  fusion_dim: 128
+  visibility_bins: 5
+
+proposal_training:
+  proposal_source: detector
+  det_conf: 0.25
+  det_iou: 0.7
+  assign_iou: 0.5
+  score_lambda: 1.0
+  box_lambda: 1.0
+  visibility_lambda: 0.5
+
+temporal_memory:
+  enabled: true
+  length: 2
+
+roi_align:
+  out_size: 7
+  feat_level: "auto"
+
+feature_hook:
+  module_path: "model.14"
+
+evaluation:
+  main_box_source: "detector"
+  gt_box_analysis_only: true
+
+wandb:
+  enabled: false
