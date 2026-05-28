@@ -239,6 +239,12 @@ temporal memory 是短时历史记忆。它不是完整 tracking 系统，而是
 
 这组配置对应 object permanence / memory rescue 方向：当当前帧 detector 证据较弱时，尝试从短时记忆中补少量 proposal。它属于后续可以继续验证的探索方向。
 
+### 6.5 排序监督探索
+
+- [configs/joint_prelim_0910_midrun_rankfix.yaml](../configs/joint_prelim_0910_midrun_rankfix.yaml)
+
+这组配置对应 ranking-aware proposal supervision：让匹配 GT 的 proposal 在同图同类候选里排到未匹配 proposal 前面。它主要针对 recall-oriented 分支带来的 precision 下降问题，因为 AP50 最终看的是排序后的 precision-recall 曲线。
+
 ---
 
 ## 7. 现阶段结论与方向判断
@@ -262,15 +268,15 @@ temporal memory 是短时历史记忆。它不是完整 tracking 系统，而是
 - 评测必须坚持 detector/proposal-driven，不能退回只看 GT-box oracle 的结果。
 - visibility 信息有价值，但不是当前唯一瓶颈。
 - proposal recall 是重要瓶颈，recall-oriented branch 值得保留。
-- 如果要把 recall 分支继续做深，重点不应只是调 inference 阈值，而应考虑 ranking-aware loss，让训练目标更直接地学习 proposal 排序。
+- 如果要把 recall 分支继续做深，重点不应只是调 inference 阈值，而应继续验证 ranking-aware loss，让训练目标更直接地学习 proposal 排序。
 - object permanence / memory rescue 是自然的下一步，但需要严格控制补框数量和误检。
 
 ---
 
 
-## 10. 后续规划
+## 8. 后续规划
 
-### 10.1 稳定主线实验
+### 8.1 稳定主线实验
 
 继续维护并对比以下主线：
 
@@ -290,16 +296,16 @@ temporal memory 是短时历史记忆。它不是完整 tracking 系统，而是
 - variants
 - AP50 / precision / recall / visibility buckets
 
-### 10.2 深入 recall-oriented 方法
+### 8.2 深入 recall-oriented 方法
 
 当前 recall-oriented 分支已经说明“增加可用候选”有价值。下一步更值得做的是：
 
-- 设计 ranking-aware loss
-- 让 head 学会把好 proposal 排前面
+- 比较 ranking-aware loss 的收益
+- 让 head 更稳定地把好 proposal 排前面
 - 减少单纯依靠 inference 阈值和 NMS 微调
 - 对低可见性目标单独分析 recall 与 precision
 
-### 10.3 验证 memory rescue / object permanence
+### 8.3 验证 memory rescue / object permanence
 
 后续可以继续验证：
 
@@ -309,7 +315,7 @@ temporal memory 是短时历史记忆。它不是完整 tracking 系统，而是
 - next-box prediction 是否能提高遮挡后的恢复能力
 - memory rescue 是否会引入过多误检
 
-### 10.4 增强可视化和失败分析
+### 8.4 增强可视化和失败分析
 
 建议把 failure case 分成几类：
 
@@ -324,7 +330,7 @@ temporal memory 是短时历史记忆。它不是完整 tracking 系统，而是
 
 ---
 
-## 12. 最后记住这句话
+## 9. 最后记住这句话
 
 这个项目的核心不是“把所有模块都堆上去”，而是：
 

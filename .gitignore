@@ -22,6 +22,7 @@ env/
 # Experiment outputs and generated datasets
 runs/
 runs_*/
+runs_*
 scripts/runs_dgnn_yolov12/
 
 # Model weights and large artifacts

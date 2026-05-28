@@ -2,6 +2,12 @@
 
 本文档只保留当前仍有用的运行入口和约定，不记录阶段排错过程，也不绑定某台机器的绝对路径。
 
+## 0. 协作约定
+
+正式训练和 GPU 评测只在远程服务器执行，当前统一使用 SSH 别名 `liangyu`。本地工作区只用于代码编辑、小规模测试、文档维护和必要的下载中转。
+
+服务器上推荐使用 GitHub 干净克隆作为实验工作区；历史非 Git 目录只作为数据、权重和旧结果来源，避免继续在其中改源码。
+
 ## 1. 环境变量
 
 运行数据转换、训练或评测前，至少设置：
@@ -66,6 +72,7 @@ python scripts/train_multimodal.py \
 - `configs/joint_prelim_0910_midrun_recallfix.yaml`
 - `configs/joint_prelim_0910_midrun_recallfix_calib.yaml`
 - `configs/joint_prelim_0910_midrun_permfix.yaml`
+- `configs/joint_prelim_0910_midrun_rankfix.yaml`
 
 ## 4. 评测
 

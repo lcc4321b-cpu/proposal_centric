@@ -82,7 +82,7 @@ flowchart LR
 4. 构造 visibility、geometry、proposal score 等辅助输入
 5. 送入 [multimodal_head.py](../pcor/multimodal_head.py)
 6. 输出 refined score、box delta、visibility logits
-7. 用 proposal refinement loss 完成训练
+7. 用 proposal refinement loss 与可选 ranking-aware loss 完成训练
 
 ## 5. 模型结构
 
@@ -126,6 +126,7 @@ flowchart LR
 - `yolo_temporal_only`
 - `yolo_lidar_visibility`
 - `yolo_lidar_visibility_temporal`
+- `yolo_lidar_visibility_perm`
 
 默认输出包括：
 
@@ -137,12 +138,14 @@ flowchart LR
 
 ## 8. 配置入口
 
-推荐先看下面几个配置：
+推荐先看下面几个当前实验配置：
 
-- [joint_full.yaml](../configs/joint_full.yaml)
-- [joint.yaml](../configs/joint.yaml)
-- [pair_dataset.yaml](../configs/pair_dataset.yaml)
-- [yolo_dataset.yaml](../configs/yolo_dataset.yaml)
+- [joint_prelim_0910_midrun.yaml](../configs/joint_prelim_0910_midrun.yaml)
+- [joint_prelim_0910_midrun_recallfix_calib.yaml](../configs/joint_prelim_0910_midrun_recallfix_calib.yaml)
+- [joint_prelim_0910_midrun_permfix.yaml](../configs/joint_prelim_0910_midrun_permfix.yaml)
+- [joint_prelim_0910_midrun_rankfix.yaml](../configs/joint_prelim_0910_midrun_rankfix.yaml)
+- [pair_dataset_prelim_0910_midrun.yaml](../configs/pair_dataset_prelim_0910_midrun.yaml)
+- [yolo_dataset_prelim_0910_fullcover.yaml](../configs/yolo_dataset_prelim_0910_fullcover.yaml)
 
 最关键的配置块通常是：
 
