@@ -34,6 +34,7 @@ from pcor.proposals import (
     results_to_proposals,
 )
 from pcor.runtime import resolve_device
+from pcor.losses import proposal_ranking_loss
 from pcor.visibility_utils import visibility_weight_lookup, weighted_loss_mean
 
 # 移动张量到device
@@ -830,6 +831,10 @@ def main():
     proposal_score_lambda = float(proposal_cfg.get("score_lambda", 1.0))
     proposal_box_lambda = float(proposal_cfg.get("box_lambda", 1.0))
     proposal_visibility_lambda = float(proposal_cfg.get("visibility_lambda", 0.5))
+    proposal_ranking_lambda = float(proposal_cfg.get("ranking_lambda", 0.0))
+    proposal_ranking_margin = float(proposal_cfg.get("ranking_margin", 0.0))
+    proposal_ranking_max_pairs = int(proposal_cfg.get("ranking_max_pairs_per_group", 256))
+    proposal_ranking_use_detector_score = bool(proposal_cfg.get("ranking_use_detector_score", True))
     proposal_gate_target_lambda = float(proposal_cfg.get("gate_target_lambda", 0.0))
     proposal_visibility_ignore_unknown = bool(proposal_cfg.get("visibility_ignore_unknown", False))
     proposal_visibility_loss_weights = proposal_cfg.get("visibility_loss_weights")
@@ -1127,6 +1132,7 @@ def main():
             tfeat1 = feat1 if finetune_yolo_with_track_eff else feat1.detach()
 
             proposal_loss = det_loss.new_tensor(0.0)
+            ranking_loss = det_loss.new_tensor(0.0)
             gate_target_loss = det_loss.new_tensor(0.0)
             edge_loss = det_loss.new_tensor(0.0)
             nce_loss = det_loss.new_tensor(0.0)
@@ -1224,12 +1230,31 @@ def main():
                 assign: dict[str, torch.Tensor],
                 *,
                 use_lidar: bool,
-            ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+            ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
                 if len(proposals) == 0:
                     zero = det_loss.new_tensor(0.0)
-                    return zero, zero, zero, zero
+                    return zero, zero, zero, zero, zero
                 matched = assign["gt_index"] >= 0
                 score_loss = F.binary_cross_entropy_with_logits(out["score_logits"], matched.float())
+                ranking_loss_local = det_loss.new_tensor(0.0)
+                if proposal_ranking_lambda > 0.0:
+                    rank_weights = None
+                    if proposal_visibility_loss_weights is not None:
+                        rank_weights = visibility_weight_lookup(
+                            assign["vis"].clamp(min=0),
+                            proposal_visibility_loss_weights,
+                            dtype=out["score_logits"].dtype,
+                        )
+                    ranking_loss_local = proposal_ranking_loss(
+                        out["score_logits"],
+                        proposals.boxes,
+                        proposals.scores,
+                        matched,
+                        margin=proposal_ranking_margin,
+                        max_pairs_per_group=proposal_ranking_max_pairs,
+                        positive_weights=rank_weights,
+                        use_detector_score=proposal_ranking_use_detector_score,
+                    )
                 box_loss_local = det_loss.new_tensor(0.0)
                 if matched.any():
                     gt_boxes = gt[assign["gt_index"][matched], 2:6]
@@ -1272,16 +1297,16 @@ def main():
                             dtype=gate_losses.dtype,
                         )
                         gate_loss_local = weighted_loss_mean(gate_losses, gate_weights)
-                return score_loss, box_loss_local, vis_loss_local, gate_loss_local
+                return score_loss, box_loss_local, vis_loss_local, gate_loss_local, ranking_loss_local
 
-            score_loss0, box_loss0, vis_loss0, gate_loss0 = _proposal_losses(
+            score_loss0, box_loss0, vis_loss0, gate_loss0, ranking_loss0 = _proposal_losses(
                 out0,
                 proposals0,
                 gt0,
                 assign0,
                 use_lidar=bool(batch_lidar0 is not None),
             )
-            score_loss1, box_loss1, vis_loss1, gate_loss1 = _proposal_losses(
+            score_loss1, box_loss1, vis_loss1, gate_loss1, ranking_loss1 = _proposal_losses(
                 out1,
                 proposals1,
                 gt1,
@@ -1289,11 +1314,13 @@ def main():
                 use_lidar=bool(batch_lidar1 is not None),
             )
             gate_target_loss = gate_loss0 + gate_loss1
+            ranking_loss = ranking_loss0 + ranking_loss1
             proposal_loss = (
                 proposal_score_lambda * (score_loss0 + score_loss1)
                 + proposal_box_lambda * (box_loss0 + box_loss1)
                 + proposal_visibility_lambda * (vis_loss0 + vis_loss1)
                 + proposal_gate_target_lambda * gate_target_loss
+                + proposal_ranking_lambda * ranking_loss
             )
 
             temporal_loss = (
@@ -1400,6 +1427,7 @@ def main():
             pbar.set_postfix(
                 det=float(det_loss.detach().cpu()),
                 prop=float(proposal_loss.detach().cpu()),
+                rank=float(ranking_loss.detach().cpu()),
                 gate=float(gate_target_loss.detach().cpu()),
                 trk=float(track_loss.detach().cpu()),
                 perm=float(permanence_loss.detach().cpu()),
@@ -1414,6 +1442,7 @@ def main():
                     "train_loss": loss.item(),
                     "det_loss": det_loss.item(),
                     "proposal_loss": float(proposal_loss.detach().cpu()),
+                    "ranking_loss": float(ranking_loss.detach().cpu()),
                     "gate_target_loss": float(gate_target_loss.detach().cpu()),
                     "track_loss": track_loss.item(),
                     "permanence_loss": float(permanence_loss.detach().cpu()),

@@ -165,3 +165,69 @@ def smoothness_loss(z0: torch.Tensor, z1: torch.Tensor, pairs: list[tuple[int,in
     i0 = torch.tensor([p[0] for p in pairs], device=z0.device, dtype=torch.long)
     i1 = torch.tensor([p[1] for p in pairs], device=z0.device, dtype=torch.long)
     return F.mse_loss(z0[i0], z1[i1])
+
+
+def proposal_ranking_loss(
+    score_logits: torch.Tensor,
+    proposal_meta: torch.Tensor,
+    proposal_scores: torch.Tensor | None,
+    matched: torch.Tensor,
+    *,
+    margin: float = 0.0,
+    max_pairs_per_group: int = 256,
+    positive_weights: torch.Tensor | None = None,
+    use_detector_score: bool = True,
+) -> torch.Tensor:
+    """Pairwise ranking loss for detector-driven proposal refinement.
+
+    AP is controlled by whether true proposals rank ahead of false proposals.
+    BCE gives each proposal an independent target; this loss adds a direct
+    within-image, within-class ordering signal.
+    """
+    if score_logits.numel() == 0 or proposal_meta.numel() == 0 or matched.numel() == 0:
+        return score_logits.new_tensor(0.0)
+
+    matched = matched.to(device=score_logits.device, dtype=torch.bool)
+    if matched.shape[0] != score_logits.shape[0]:
+        return score_logits.new_tensor(0.0)
+
+    rank_scores = score_logits.float()
+    if use_detector_score and proposal_scores is not None and proposal_scores.numel() == score_logits.numel():
+        # Evaluation ranks by head_score * detector_score.  log(detector_score)
+        # keeps the same ordering objective without saturating through sigmoid.
+        rank_scores = F.logsigmoid(rank_scores) + proposal_scores.to(rank_scores.device).float().clamp(min=1e-6).log()
+
+    losses: list[torch.Tensor] = []
+    weights: list[torch.Tensor] = []
+    group_keys = proposal_meta[:, :2].long()
+    for key in torch.unique(group_keys, dim=0):
+        group = torch.where((group_keys[:, 0] == key[0]) & (group_keys[:, 1] == key[1]))[0]
+        if group.numel() < 2:
+            continue
+        pos = group[matched[group]]
+        neg = group[~matched[group]]
+        if pos.numel() == 0 or neg.numel() == 0:
+            continue
+
+        neg_order = torch.argsort(rank_scores[neg], descending=True)
+        neg = neg[neg_order[: max(1, int(max_pairs_per_group))]]
+        if pos.numel() * neg.numel() > max(1, int(max_pairs_per_group)):
+            pos_order = torch.argsort(rank_scores[pos], descending=False)
+            keep_pos = max(1, int(max_pairs_per_group) // max(1, int(neg.numel())))
+            pos = pos[pos_order[:keep_pos]]
+
+        pair_loss = F.softplus(float(margin) - rank_scores[pos].unsqueeze(1) + rank_scores[neg].unsqueeze(0))
+        losses.append(pair_loss.reshape(-1))
+        if positive_weights is not None and positive_weights.numel() == score_logits.numel():
+            pos_w = positive_weights.to(pair_loss.device).float()[pos].clamp(min=0.0)
+            weights.append(pos_w.unsqueeze(1).expand_as(pair_loss).reshape(-1))
+
+    if not losses:
+        return score_logits.new_tensor(0.0)
+
+    loss = torch.cat(losses)
+    if not weights:
+        return loss.mean()
+    weight = torch.cat(weights)
+    denom = weight.sum().clamp(min=1e-6)
+    return (loss * weight).sum() / denom

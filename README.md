@@ -58,8 +58,10 @@ python scripts/train_multimodal.py --help
 1. [docs/new_member_project_guide.md](docs/new_member_project_guide.md)
 2. [docs/model_architecture_and_flow.md](docs/model_architecture_and_flow.md)
 3. [docs/prelim/server_runbook.md](docs/prelim/server_runbook.md)
-4. [configs/joint_prelim_0910_midrun.yaml](configs/joint_prelim_0910_midrun.yaml)
-5. [configs/joint_prelim_0910_midrun_recallfix_calib.yaml](configs/joint_prelim_0910_midrun_recallfix_calib.yaml)
+4. [docs/research_assessment_2026_05_29.md](docs/research_assessment_2026_05_29.md)
+5. [configs/joint_prelim_0910_midrun.yaml](configs/joint_prelim_0910_midrun.yaml)
+6. [configs/joint_prelim_0910_midrun_recallfix_calib.yaml](configs/joint_prelim_0910_midrun_recallfix_calib.yaml)
+7. [configs/joint_prelim_0910_midrun_rankfix.yaml](configs/joint_prelim_0910_midrun_rankfix.yaml)
 
 ## 协作原则
 
